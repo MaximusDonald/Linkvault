@@ -1,11 +1,12 @@
 export function initOrganizations(supabase, state, toast) {
   const sidebar = document.querySelector('.sidebar');
-  if (!sidebar || document.querySelector('#org-nav')) return;
+  if (!sidebar) return;
+  document.querySelectorAll('[data-share-org]').forEach(b => b.onclick = () => openShare(b.dataset.shareOrg));
+  if (document.querySelector('#org-nav')) return;
   const nav = document.createElement('button');
   nav.className = 'nav-item'; nav.id = 'org-nav'; nav.innerHTML = '<span>▣</span> Organisations';
   document.querySelector('#category-nav').after(nav);
   nav.onclick = openCenter;
-  document.querySelectorAll('[data-share-org]').forEach(b => b.onclick = () => openShare(b.dataset.shareOrg));
 
   function modal(html) {
     const root = document.querySelector('#modal-root');
