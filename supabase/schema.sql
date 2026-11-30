@@ -152,3 +152,50 @@ grant execute on function public.create_organization(text,text) to authenticated
 grant execute on function public.respond_to_join_request(uuid,boolean) to authenticated;
 grant execute on function public.respond_to_org_invitation(uuid,boolean) to authenticated;
 grant select,insert,update,delete on public.organizations,public.organization_members,public.organization_invitations,public.organization_join_requests,public.organization_bookmarks to authenticated;
+
+
+-- Harden organization RPCs: privileged implementations live outside the exposed API schema.
+create or replace function private.create_organization_impl(p_name text,p_description text default '')
+returns uuid language plpgsql security definer set search_path=''
+as $$ declare new_id uuid; begin
+ if (select auth.uid()) is null then raise exception 'Authentication required'; end if;
+ insert into public.organizations(name,description,created_by) values(trim(p_name),coalesce(p_description,''),(select auth.uid())) returning id into new_id;
+ insert into public.organization_members(organization_id,user_id,role) values(new_id,(select auth.uid()),'owner'); return new_id;
+end $$;
+create or replace function private.respond_to_join_request_impl(p_request_id uuid,p_accept boolean)
+returns void language plpgsql security definer set search_path=''
+as $$ declare req public.organization_join_requests%rowtype; begin
+ select * into req from public.organization_join_requests where id=p_request_id for update;
+ if not found or not private.has_org_role(req.organization_id,array['owner']) then raise exception 'Not authorized'; end if;
+ update public.organization_join_requests set status=case when p_accept then 'accepted' else 'declined' end where id=p_request_id;
+ if p_accept then insert into public.organization_members(organization_id,user_id,role) values(req.organization_id,req.user_id,'reader') on conflict(organization_id,user_id) do nothing; end if;
+end $$;
+create or replace function private.respond_to_org_invitation_impl(p_invitation_id uuid,p_accept boolean)
+returns void language plpgsql security definer set search_path=''
+as $$ declare inv public.organization_invitations%rowtype; begin
+ select * into inv from public.organization_invitations where id=p_invitation_id for update;
+ if not found or lower(inv.invited_email)<>lower((select auth.jwt()->>'email')) or inv.status<>'pending' then raise exception 'Not authorized'; end if;
+ update public.organization_invitations set status=case when p_accept then 'accepted' else 'declined' end where id=p_invitation_id;
+ if p_accept then insert into public.organization_members(organization_id,user_id,role) values(inv.organization_id,(select auth.uid()),inv.role) on conflict(organization_id,user_id) do nothing; end if;
+end $$;
+revoke all on function private.create_organization_impl(text,text) from public,anon;
+revoke all on function private.respond_to_join_request_impl(uuid,boolean) from public,anon;
+revoke all on function private.respond_to_org_invitation_impl(uuid,boolean) from public,anon;
+grant execute on function private.create_organization_impl(text,text) to authenticated;
+grant execute on function private.respond_to_join_request_impl(uuid,boolean) to authenticated;
+grant execute on function private.respond_to_org_invitation_impl(uuid,boolean) to authenticated;
+create or replace function public.create_organization(p_name text,p_description text default '')
+returns uuid language sql security invoker set search_path=''
+as $$ select private.create_organization_impl(p_name,p_description) $$;
+create or replace function public.respond_to_join_request(p_request_id uuid,p_accept boolean)
+returns void language sql security invoker set search_path=''
+as $$ select private.respond_to_join_request_impl(p_request_id,p_accept) $$;
+create or replace function public.respond_to_org_invitation(p_invitation_id uuid,p_accept boolean)
+returns void language sql security invoker set search_path=''
+as $$ select private.respond_to_org_invitation_impl(p_invitation_id,p_accept) $$;
+revoke all on function public.create_organization(text,text) from public,anon;
+revoke all on function public.respond_to_join_request(uuid,boolean) from public,anon;
+revoke all on function public.respond_to_org_invitation(uuid,boolean) from public,anon;
+grant execute on function public.create_organization(text,text) to authenticated;
+grant execute on function public.respond_to_join_request(uuid,boolean) to authenticated;
+grant execute on function public.respond_to_org_invitation(uuid,boolean) to authenticated;
