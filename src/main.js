@@ -169,7 +169,7 @@ function renderAuth() {
   const switchMode=()=>{signup=!signup;document.querySelector('#auth-heading').textContent=signup?'Crée ton compte.':'Connecte-toi.';document.querySelector('#auth-subtitle').textContent=signup?'Commence à organiser tes ressources.':'Retrouve ta bibliothèque personnelle.';document.querySelector('#auth-submit').innerHTML=signup?'Créer mon compte <span>→</span>':'Se connecter <span>→</span>';document.querySelector('#auth-switch').innerHTML=signup?'Déjà un compte ? <button id="switch-auth">Se connecter</button>':'Pas encore de compte ? <button id="switch-auth">Créer un compte</button>';document.querySelector('#switch-auth').onclick=switchMode;};
   document.querySelector('#switch-auth').onclick=switchMode;
   document.querySelector('#auth-form').onsubmit=async e=>{e.preventDefault();const f=new FormData(e.currentTarget);const email=String(f.get('email')).trim();const password=String(f.get('password'));const button=document.querySelector('#auth-submit');const error=document.querySelector('#auth-error');button.disabled=true;button.textContent='Patiente…';error.textContent='';
-    const result=signup?await supabase.auth.signUp({email,password}):await supabase.auth.signInWithPassword({email,password});
+    const result=signup?await supabase.auth.signUp({email,password,options:{emailRedirectTo:`${window.location.origin}/`}}):await supabase.auth.signInWithPassword({email,password});
     button.disabled=false;button.innerHTML=signup?'Créer mon compte <span>→</span>':'Se connecter <span>→</span>';
     if(result.error){error.textContent=result.error.message;return;}
     if(signup&&!result.data.session){error.textContent='Compte créé. Vérifie ta boîte mail pour confirmer ton adresse, puis connecte-toi.';return;}
