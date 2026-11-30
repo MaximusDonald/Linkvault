@@ -96,6 +96,7 @@ function renderBookmarks() {
   document.querySelector('#result-count').textContent = `${visible.length} résultat${visible.length>1?'s':''}`;
   document.querySelector('#active-filters').innerHTML = [state.query && `Recherche : ${esc(state.query)}`, state.category!=='Toutes' && esc(state.category), state.tag!=='Tous les tags' && `Tag : ${esc(state.tag)}`, state.favoritesOnly && 'Favoris'].filter(Boolean).map(x=>`<span class="filter-chip">${x}</span>`).join('');
   const grid = document.querySelector('#bookmark-grid');
+  initOrganizations(supabase, state, toast);
   if (!visible.length) {
     grid.innerHTML = `<div class="empty-state"><div class="empty-illustration">↗</div><h3>${state.bookmarks.length?'Aucun résultat':'Ta bibliothèque est encore vide'}</h3><p>${state.bookmarks.length?'Essaie de modifier tes filtres ou ta recherche.':'Ajoute ton premier lien pour commencer à organiser tes ressources.'}</p>${state.bookmarks.length?'':'<button class="button button-primary" id="empty-add">＋ Ajouter mon premier lien</button>'}</div>`;
     document.querySelector('#empty-add')?.addEventListener('click',()=>openEditor());
@@ -110,7 +111,6 @@ function renderBookmarks() {
       <div class="tag-list">${(b.tags||[]).map(t=>`<span class="tag">#${esc(t)}</span>`).join('')}</div>
       <div class="card-actions"><button data-share-org="${b.id}">Ajouter à une organisation</button><button data-edit="${b.id}">Modifier</button><button data-delete="${b.id}" class="delete-action">Supprimer</button><a href="${esc(b.url)}" target="_blank" rel="noopener noreferrer">Ouvrir ↗</a></div>
     </article>`).join('');
-  initOrganizations(supabase, state, toast);
   grid.querySelectorAll('[data-fav]').forEach(b=>b.onclick=()=>toggleFavorite(b.dataset.fav));
   grid.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>openEditor(b.dataset.edit));
   grid.querySelectorAll('[data-delete]').forEach(b=>b.onclick=()=>deleteBookmark(b.dataset.delete));
