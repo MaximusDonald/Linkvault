@@ -199,3 +199,12 @@ revoke all on function public.respond_to_org_invitation(uuid,boolean) from publi
 grant execute on function public.create_organization(text,text) to authenticated;
 grant execute on function public.respond_to_join_request(uuid,boolean) to authenticated;
 grant execute on function public.respond_to_org_invitation(uuid,boolean) to authenticated;
+
+
+-- Prevent direct organization creation without an owner membership and block owner-role escalation.
+drop policy if exists "Authenticated users create organizations" on public.organizations;
+revoke insert on public.organizations from authenticated;
+drop policy if exists "Owners update members" on public.organization_members;
+create policy "Owners update member permissions" on public.organization_members for update to authenticated
+using (private.has_org_role(organization_id,array['owner']) and role <> 'owner')
+with check (private.has_org_role(organization_id,array['owner']) and role in ('reader','contributor'));
