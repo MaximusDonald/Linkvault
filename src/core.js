@@ -1,7 +1,8 @@
 export function normalizeUrl(value) {
   const raw = String(value ?? '').trim();
   if (!raw) throw new Error('URL obligatoire.');
-  const candidate = /^https?:\\/\\//i.test(raw) ? raw : `https://${raw}`;
+  const hasHttpProtocol = raw.toLowerCase().startsWith('http://') || raw.toLowerCase().startsWith('https://');
+  const candidate = hasHttpProtocol ? raw : `https://${raw}`;
   const parsed = new URL(candidate);
   if (!['http:', 'https:'].includes(parsed.protocol)) throw new Error('Seules les URL HTTP et HTTPS sont acceptées.');
   return parsed.href;
@@ -27,5 +28,5 @@ export function filterAndSortBookmarks(bookmarks, { query = '', category = 'Tout
 }
 
 export function getDomain(value) {
-  try { return new URL(value).hostname.replace(/^www\\./, ''); } catch { return value; }
+  try { return new URL(value).hostname.replace(/^www\./, ''); } catch { return value; }
 }
