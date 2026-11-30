@@ -1,6 +1,7 @@
 import { createClient } from '@supabase/supabase-js';
 import { filterAndSortBookmarks, normalizeUrl, getDomain } from './core.js';
 import './style.css';
+import { initOrganizations } from './orgs.js';
 
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
 const supabaseKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
@@ -107,9 +108,9 @@ function renderBookmarks() {
       <p class="card-description">${esc(b.description || 'Aucune description ajoutée.')}</p>
       <div class="card-meta"><span class="category-pill">${esc(b.category)}</span><span class="card-date">${dateLabel(b.created_at)}</span></div>
       <div class="tag-list">${(b.tags||[]).map(t=>`<span class="tag">#${esc(t)}</span>`).join('')}</div>
-      <div class="card-actions"><button data-edit="${b.id}">Modifier</button><button data-delete="${b.id}" class="delete-action">Supprimer</button><a href="${esc(b.url)}" target="_blank" rel="noopener noreferrer">Ouvrir ↗</a></div>
+      <div class="card-actions"><button data-share-org="${b.id}">Ajouter à une organisation</button><button data-edit="${b.id}">Modifier</button><button data-delete="${b.id}" class="delete-action">Supprimer</button><a href="${esc(b.url)}" target="_blank" rel="noopener noreferrer">Ouvrir ↗</a></div>
     </article>`).join('');
-  grid.querySelectorAll('[data-fav]').forEach(b=>b.onclick=()=>toggleFavorite(b.dataset.fav));
+  initOrganizations(supabase, state, toast);\n  grid.querySelectorAll('[data-fav]').forEach(b=>b.onclick=()=>toggleFavorite(b.dataset.fav));
   grid.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>openEditor(b.dataset.edit));
   grid.querySelectorAll('[data-delete]').forEach(b=>b.onclick=()=>deleteBookmark(b.dataset.delete));
 }
